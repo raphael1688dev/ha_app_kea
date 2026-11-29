@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.6.5
+- Web UI dependency updated: uvicorn 0.54.0 -> 0.55.0. No change in behaviour.
+
 ## 2.6.4
 - Dependency of the import from the DHCP server app updated: PyYAML 6.0.3 -> 6.0.4. No change in behaviour.
 
