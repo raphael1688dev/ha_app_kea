@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.6.6
+- Web UI dependency updated: opentelemetry-api 1.45.2 -> 1.45.3 (only the tracing API, which stays unused). No change in behaviour.
+
 ## 2.6.5
 - Web UI dependency updated: uvicorn 0.54.0 -> 0.55.0. No change in behaviour.
 
