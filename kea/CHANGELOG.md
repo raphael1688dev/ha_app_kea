@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.6.7
+- Web UI dependencies updated: fastapi 0.165.0 -> 0.165.1 and idna 3.20 -> 3.21. No change in behaviour.
+
 ## 2.6.6
 - Web UI dependency updated: opentelemetry-api 1.45.2 -> 1.45.3 (only the tracing API, which stays unused). No change in behaviour.
 
