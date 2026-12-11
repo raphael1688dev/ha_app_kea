@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.6.9
+- Web UI dependencies updated: fastapi 0.165.2 -> 0.167.0 and idna 3.21 -> 3.22. No change in behaviour.
+
 ## 2.6.8
 - Web UI dependencies updated: fastapi 0.165.1 -> 0.165.2 together with opentelemetry-api 1.45.3 -> 1.46.1 (the two only work together), and uvicorn 0.55.0 -> 0.56.0. No change in behaviour.
 
