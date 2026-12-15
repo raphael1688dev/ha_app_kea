@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.6.10
+- Web UI dependencies updated: fastapi 0.167.0 -> 0.168.1 and uvicorn 0.56.0 -> 0.57.0. No change in behaviour.
+
 ## 2.6.9
 - Web UI dependencies updated: fastapi 0.165.2 -> 0.167.0 and idna 3.21 -> 3.22. No change in behaviour.
 
