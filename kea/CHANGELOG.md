@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- PyYAML 6.0.4 -> 6.0.5: fixes a merge-key regression from 6.0.4 and limits base-60 integer parsing (CVE-2026-142207). The import of old DHCP server settings already read such numbers as text, so it was not affected in normal use. No change in behaviour.
+
 ## 2.6.10
 - Web UI dependencies updated: fastapi 0.167.0 -> 0.168.1 and uvicorn 0.56.0 -> 0.57.0. No change in behaviour.
 
