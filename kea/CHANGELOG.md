@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Web UI dependency updated: uvicorn 0.57.0 -> 0.58.0. No change in behaviour.
+
 ## 2.6.11
 - PyYAML 6.0.4 -> 6.0.5: fixes a merge-key regression from 6.0.4 and limits base-60 integer parsing (CVE-2026-142207). The import of old DHCP server settings already read such numbers as text, so it was not affected in normal use. No change in behaviour.
 
