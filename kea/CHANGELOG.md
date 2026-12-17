@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.6.12
 - Web UI dependency updated: uvicorn 0.57.0 -> 0.58.0. No change in behaviour.
 
 ## 2.6.11
