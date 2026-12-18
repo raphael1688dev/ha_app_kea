@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Web UI dependencies updated: fastapi 0.168.1 -> 0.168.3 and opentelemetry-api 1.46.1 -> 1.46.2. No change in behaviour.
+
 ## 2.6.12
 - Web UI dependency updated: uvicorn 0.57.0 -> 0.58.0. No change in behaviour.
 
