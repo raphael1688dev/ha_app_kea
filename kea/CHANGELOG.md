@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Web UI dependencies updated: fastapi 0.168.3 -> 0.168.4 and starlette 1.10.0 -> 1.11.2. Starlette now anchors route matching to the true end of the path, so a request path ending in an encoded newline no longer matches a route. No change in normal use.
+
 ## 2.6.13
 - Web UI dependencies updated: fastapi 0.168.1 -> 0.168.3 and opentelemetry-api 1.46.1 -> 1.46.2. No change in behaviour.
 
