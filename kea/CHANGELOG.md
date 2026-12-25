@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Filter boxes: a device no longer disappears from the list for a moment while the last part of its MAC address is typed with `-` as the separator or with leading zeros left out (`0C-A6-4C-E0-E3-3` on the way to `...-30`). A reservation that was typed without separators and not saved yet is found as well.
+
 ## 2.6.16
 - The filter boxes for reservations and leases also find a MAC address/DUID typed without its leading zeros: `0E:a:b:c:d:e` finds `0e:0a:0b:0c:0d:0e`. The Leases filter also accepts `-` as the separator, or no separators from four digits on, as the reservations filter already did.
 

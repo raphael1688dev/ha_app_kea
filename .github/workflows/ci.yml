@@ -34,7 +34,10 @@ jobs:
           cache-dependency-path: requirements-dev.txt
       - run: pip install -r requirements-dev.txt
       # Real-Kea tests are skipped here (no Kea on the runner); the `image` job runs them.
+      # REQUIRE_NODE: the Web UI filter tests need Node.js (preinstalled on the runner) and must not skip silently.
       - run: python -m pytest tests -q -rs
+        env:
+          REQUIRE_NODE: "1"
 
   # ------------------------------------------- rules of the Home Assistant Supervisor
   supervisor-rules:

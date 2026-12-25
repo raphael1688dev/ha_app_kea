@@ -282,18 +282,26 @@ function rerender(fn) { return () => { fn(); markDirty(); renderView(); }; }
 // ------------------------------------------------------------- text filters (reservations, leases)
 const ID_SEPARATOR = /[\s:-]/;
 const fullId = (parts) => parts.map((p) => (p.length === 1 ? "0" + p : p)).join(":");
+// aa:bb:cc:... from the spellings the editor accepts (b0:a7:32:6:a5:18, AA-BB-..., aabbccddeeff, aabb.ccdd.eeff),
+// so that a row that was typed but not saved yet is found as well.
+function canonicalId(id) {
+  const text = String(id || "").trim().toLowerCase();
+  const parts = text.split(ID_SEPARATOR);
+  if (parts.length > 1) return fullId(parts);
+  const digits = text.replace(/\./g, "");
+  return /^([0-9a-f]{2})+$/.test(digits) ? digits.match(/../g).join(":") : text;
+}
 
 // Does the MAC/DUID *id* contain *q* (lower case), however the two are written?
-// - With separators, leading zeros may be left out: "e:a:b" finds 0e:0a:0b. The last part may still be incomplete while
-//   typing, so "0e:a" finds 0e:0a and 0e:a6; the sixth part completes a MAC address and is taken as it is.
+// - With separators, leading zeros may be left out: "e:a:b" finds 0e:0a:0b. The last part may still be incomplete,
+//   so "0e:a" finds 0e:0a and 0e:a6: a row must never disappear while its own address is being typed.
 // - Without separators, from four hex digits on: "0ca64c" finds 0c:a6:4c. A shorter text is more likely part of an IP.
 function idMatches(id, q) {
-  const full = fullId(String(id || "").toLowerCase().split(ID_SEPARATOR));
+  const full = canonicalId(id);
   if (/^[0-9a-f]{4,}$/.test(q)) return full.replace(/:/g, "").includes(q);
   const parts = q.split(ID_SEPARATOR);
   if (parts.length < 2 || !parts.every((p) => /^[0-9a-f]{0,2}$/.test(p)) || parts.slice(1, -1).includes("")) return false;
-  if (full.includes(fullId(parts))) return true;
-  return parts.length < 6 && full.includes(fullId(parts.slice(0, -1)) + ":" + parts[parts.length - 1]);
+  return full.includes(fullId(parts)) || full.includes(fullId(parts.slice(0, -1)) + ":" + parts[parts.length - 1]);
 }
 function filterMatches(q, id, ...texts) {
   return !q || [id, ...texts].some((t) => String(t || "").toLowerCase().includes(q)) || idMatches(id, q);

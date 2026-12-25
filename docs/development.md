@@ -6,7 +6,7 @@ JavaScript and relative URLs so it works behind Ingress. Design decisions and op
 
 ```bash
 pip install -r requirements-dev.txt
-pytest tests                              # fake Kea; tests that need the real Kea are skipped
+pytest tests                              # fake Kea; tests that need the real Kea (or Node.js, if missing) are skipped
 python scripts/check_supervisor_rules.py  # config.yaml vs. the live Home Assistant Supervisor rules
 ```
 
@@ -27,7 +27,7 @@ the error is returned. A failure *before* the write leaves everything untouched.
 
 | Job | What it checks |
 |---|---|
-| Unit tests | `pytest` on Python 3.13 and 3.14, including static checks of the app packaging |
+| Unit tests | `pytest` on Python 3.13 and 3.14, including static checks of the app packaging and, with Node.js, the Web UI's filter boxes |
 | Supervisor rules | `kea/config.yaml` against the **current** Supervisor source: valid `privileged` capabilities, non-deprecated `map` types and `arch` |
 | Image | Builds the image, then inside it: the whole test suite with the **real Kea** (`kea-dhcp4 -t` / `kea-dhcp6 -t` on generated configs, a real start, the control channel against a running Kea), and a smoke test of the running container (a fresh install serves nothing, the first save starts Kea, reload through the control channel, a refused configuration, lease deletion without a restart, restart, the agent API from token to rollback) |
 | Image (aarch64) | Builds under QEMU and runs the real-Kea config tests. Not on pull requests, and not part of the `CI passed` check |
