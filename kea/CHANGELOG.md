@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.6.15
 - The reservations list on the IPv4 and IPv6 tabs has a filter box: type part of a MAC address/DUID, IP or hostname to show only the matching rows (four or more digits of a MAC/DUID also match without separators). Hidden rows are still saved.
 
 ## 2.6.14
