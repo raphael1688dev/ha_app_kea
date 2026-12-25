@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.6.17
 - Filter boxes: a device no longer disappears from the list for a moment while the last part of its MAC address is typed with `-` as the separator or with leading zeros left out (`0C-A6-4C-E0-E3-3` on the way to `...-30`). A reservation that was typed without separators and not saved yet is found as well.
 
 ## 2.6.16
