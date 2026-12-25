@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.6.16
 - The filter boxes for reservations and leases also find a MAC address/DUID typed without its leading zeros: `0E:a:b:c:d:e` finds `0e:0a:0b:0c:0d:0e`. The Leases filter also accepts `-` as the separator, or no separators from four digits on, as the reservations filter already did.
 
 ## 2.6.15
