@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.6.18
 - The reservations list shows a number in front of each row: the one an error message uses ("reservation #12"), so the faulty row is easy to find in a long list.
 
 ## 2.6.17
