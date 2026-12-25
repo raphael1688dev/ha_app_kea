@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- The filter boxes for reservations and leases also find a MAC address/DUID typed without its leading zeros: `0E:a:b:c:d:e` finds `0e:0a:0b:0c:0d:0e`. The Leases filter also accepts `-` as the separator, or no separators from four digits on, as the reservations filter already did.
+
 ## 2.6.15
 - The reservations list on the IPv4 and IPv6 tabs has a filter box: type part of a MAC address/DUID, IP or hostname to show only the matching rows (four or more digits of a MAC/DUID also match without separators). Hidden rows are still saved.
 

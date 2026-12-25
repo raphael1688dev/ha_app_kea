@@ -87,8 +87,8 @@ single digit per part such as `b0:a7:32:6:a5:18` is understood) or its **DUID** 
 address can be reserved only once, unless you turn on *Allow several devices to share one IP* in the Settings
 tab; a MAC/DUID can be reserved only once per subnet. The reserved address may lie inside or outside the pools.
 With many reservations, type in the filter box above the list to show only the rows whose MAC address/DUID, IP or
-hostname contains the text (four or more digits of a MAC/DUID also match without separators, e.g. `0ca64c`). Hidden
-rows are still saved.
+hostname contains the text. A MAC address/DUID is also found without its leading zeros (`e:a:b` finds `0e:0a:0b`) or, from
+four digits on, without separators (`0ca64c`). Hidden rows are still saved.
 
 **Advanced options** (fold-out at the bottom of each card):
 
@@ -134,7 +134,8 @@ names are sent as names for the client to look up; many systems ignore DHCPv6 ti
   **Discard changes** goes back to the saved settings. If the settings were changed somewhere else after the page loaded
   them (another browser window, or the API), saving is refused instead of undoing that change: click **Discard changes**
   and make your change again.
-- **Leases tab:** the addresses currently in use, with a filter box and sortable columns. **Reserve** copies a device
+- **Leases tab:** the addresses currently in use, with a filter box (it works like the one for reservations) and
+  sortable columns. **Reserve** copies a device
   into the editor as a reservation (review it, then Save & apply); delegated IPv6 prefixes are shown with their
   length and cannot be reserved. To keep the current address of many devices at once, tick them (**Select all**,
   **Select none**) and click **Reserve selected**: devices that are already reserved, or whose subnet is not in the

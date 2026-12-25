@@ -279,6 +279,26 @@ function tableOf(headers, rows, emptyText) {
 }
 function rerender(fn) { return () => { fn(); markDirty(); renderView(); }; }
 
+// ------------------------------------------------------------- text filters (reservations, leases)
+const ID_SEPARATOR = /[\s:-]/;
+const fullId = (parts) => parts.map((p) => (p.length === 1 ? "0" + p : p)).join(":");
+
+// Does the MAC/DUID *id* contain *q* (lower case), however the two are written?
+// - With separators, leading zeros may be left out: "e:a:b" finds 0e:0a:0b. The last part may still be incomplete while
+//   typing, so "0e:a" finds 0e:0a and 0e:a6; the sixth part completes a MAC address and is taken as it is.
+// - Without separators, from four hex digits on: "0ca64c" finds 0c:a6:4c. A shorter text is more likely part of an IP.
+function idMatches(id, q) {
+  const full = fullId(String(id || "").toLowerCase().split(ID_SEPARATOR));
+  if (/^[0-9a-f]{4,}$/.test(q)) return full.replace(/:/g, "").includes(q);
+  const parts = q.split(ID_SEPARATOR);
+  if (parts.length < 2 || !parts.every((p) => /^[0-9a-f]{0,2}$/.test(p)) || parts.slice(1, -1).includes("")) return false;
+  if (full.includes(fullId(parts))) return true;
+  return parts.length < 6 && full.includes(fullId(parts.slice(0, -1)) + ":" + parts[parts.length - 1]);
+}
+function filterMatches(q, id, ...texts) {
+  return !q || [id, ...texts].some((t) => String(t || "").toLowerCase().includes(q)) || idMatches(id, q);
+}
+
 // ------------------------------------------------------------- subnet editor
 function poolsEditor(s) {
   const rows = s.pools.map((p, i) => h("tr", {},
@@ -291,16 +311,9 @@ function poolsEditor(s) {
 }
 
 // The filter only hides rows (nothing is re-rendered while typing, so the box keeps its focus); hidden rows are
-// still saved. A MAC/DUID also matches without its separators, so "0ca64c" finds 0c:a6:4c:..., but only from four hex
-// digits on: a shorter text is more likely part of an IP, and "113" or "::10" must not find the MAC ..:11:33:10
+// still saved.
 const resFilter = {};                             // reservations filter text per subnet editor (subnetKey)
 const subnetKey = (fam, s, idx) => fam + ":" + (s.id == null ? "new" + idx : s.id);
-const compactId = (t) => String(t || "").toLowerCase().replace(/[\s:-]/g, "");
-function reservationMatches(r, idKey, q) {
-  const digits = compactId(q);
-  return [r[idKey], r.ip_address, r.hostname].some((t) => String(t || "").toLowerCase().includes(q)) ||
-    (/^[0-9a-f]{4,}$/.test(digits) && compactId(r[idKey]).includes(digits));
-}
 
 function reservationsEditor(fam, s, key) {
   const v4 = fam === "dhcp4", idKey = v4 ? "hw_address" : "duid";
@@ -315,7 +328,8 @@ function reservationsEditor(fam, s, key) {
     const q = (resFilter[key] || "").trim().toLowerCase();
     let shown = 0;
     rows.forEach((row, i) => {
-      row.hidden = !!q && !reservationMatches(s.reservations[i], idKey, q);
+      const r = s.reservations[i];
+      row.hidden = !filterMatches(q, r[idKey], r.ip_address, r.hostname);
       if (!row.hidden) shown++;
     });
     noMatch.hidden = !q || shown > 0;
@@ -488,7 +502,7 @@ function leaseCompare(a, b) {
 function leaseTable(fam, title, all, idLabel) {
   const q = leaseView.filter.trim().toLowerCase();
   const rows = all.map((l, i) => Object.assign({ _i: i }, l))
-    .filter((l) => !q || [l.address, l.identifier, l.hostname].some((t) => (t || "").toLowerCase().includes(q)))
+    .filter((l) => filterMatches(q, l.identifier, l.address, l.hostname))
     .sort(leaseCompare);
   const head = (label, key) => h("th", { class: "sortable", onclick: () => {
     leaseView.dir = leaseView.key === key ? -leaseView.dir : 1; leaseView.key = key; renderLeaseTables(); } },
