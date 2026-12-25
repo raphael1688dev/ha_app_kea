@@ -290,16 +290,51 @@ function poolsEditor(s) {
           addButton("+ Add pool", rerender(() => s.pools.push({ start: "", end: "" })))];
 }
 
-function reservationsEditor(fam, s) {
+// The filter only hides rows (nothing is re-rendered while typing, so the box keeps its focus); hidden rows are
+// still saved. A MAC/DUID also matches without its separators, so "0ca64c" finds 0c:a6:4c:..., but only from four hex
+// digits on: a shorter text is more likely part of an IP, and "113" or "::10" must not find the MAC ..:11:33:10
+const resFilter = {};                             // reservations filter text per subnet editor (subnetKey)
+const subnetKey = (fam, s, idx) => fam + ":" + (s.id == null ? "new" + idx : s.id);
+const compactId = (t) => String(t || "").toLowerCase().replace(/[\s:-]/g, "");
+function reservationMatches(r, idKey, q) {
+  const digits = compactId(q);
+  return [r[idKey], r.ip_address, r.hostname].some((t) => String(t || "").toLowerCase().includes(q)) ||
+    (/^[0-9a-f]{4,}$/.test(digits) && compactId(r[idKey]).includes(digits));
+}
+
+function reservationsEditor(fam, s, key) {
   const v4 = fam === "dhcp4", idKey = v4 ? "hw_address" : "duid";
   const rows = s.reservations.map((r, i) => h("tr", {},
     h("td", {}, textInput(r, idKey, { class: "mono", placeholder: v4 ? "aa:bb:cc:dd:ee:ff" : "00:01:00:01:..." })),
     h("td", {}, textInput(r, "ip_address", { class: "mono" })),
     h("td", {}, textInput(r, "hostname")),
     h("td", {}, delButton(rerender(() => s.reservations.splice(i, 1))))));
-  return [h("h4", {}, "Reservations"),
-          tableOf([v4 ? "MAC address" : "DUID", "Reserved IP", "Hostname (optional)", ""], rows, "No reservations yet"),
-          addButton("+ Add reservation", rerender(() => s.reservations.push({ [idKey]: "", ip_address: "", hostname: "" })))];
+  const noMatch = h("tr", { hidden: true }, h("td", { colspan: 4, class: "muted" }, "No reservations match the filter"));
+  const count = h("span", { class: "muted small" });
+  function applyFilter() {
+    const q = (resFilter[key] || "").trim().toLowerCase();
+    let shown = 0;
+    rows.forEach((row, i) => {
+      row.hidden = !!q && !reservationMatches(s.reservations[i], idKey, q);
+      if (!row.hidden) shown++;
+    });
+    noMatch.hidden = !q || shown > 0;
+    count.textContent = q ? shown + " of " + rows.length + " shown" : "";
+  }
+  const filter = rows.length ? h("div", { class: "row" },
+    h("input", { placeholder: "Filter by " + (v4 ? "MAC address" : "DUID") + ", IP or hostname", value: resFilter[key] || "",
+      autocomplete: "off", spellcheck: "false", style: "max-width:340px",
+      oninput: (e) => { resFilter[key] = e.target.value; applyFilter(); } }),
+    count) : null;
+  applyFilter();
+  return [h("h4", {}, "Reservations"), filter,
+          tableOf([v4 ? "MAC address" : "DUID", "Reserved IP", "Hostname (optional)", ""],
+                  rows.length ? rows.concat(noMatch) : rows, "No reservations yet"),
+          // A new row is empty, so it would not match a filter: clear the filter to show it.
+          addButton("+ Add reservation", rerender(() => {
+            resFilter[key] = "";
+            s.reservations.push({ [idKey]: "", ip_address: "", hostname: "" });
+          }))];
 }
 
 // NTP servers: addresses or host names. The app resolves names itself every hour and sends only addresses that
@@ -409,6 +444,7 @@ function advancedEditor(fam, s, key) {
 function subnetCard(fam, subnets, idx) {
   const v4 = fam === "dhcp4";
   const s = subnets[idx];
+  const key = subnetKey(fam, s, idx);
   const fields = [field("Subnet (CIDR)", s, "subnet", { placeholder: v4 ? "192.168.1.0/24" : "fd00::/64" })];
   if (v4) fields.push(field("Default gateway", s, "router", { placeholder: "192.168.1.1" }));
   fields.push(field("DNS servers (comma separated)", s, "dns"),
@@ -421,7 +457,7 @@ function subnetCard(fam, subnets, idx) {
         if (!confirm("Delete this subnet (including its reservations)?")) return;
         subnets.splice(idx, 1); markDirty(); renderView(); } }, "Delete subnet")),
     h("div", { class: "fields" }, fields),
-    poolsEditor(s), reservationsEditor(fam, s), advancedEditor(fam, s, fam + ":" + (s.id == null ? "new" + idx : s.id)));
+    poolsEditor(s), reservationsEditor(fam, s, key), advancedEditor(fam, s, key));
 }
 
 function renderFamily(fam) {
@@ -520,6 +556,7 @@ function addReservation(fam, lease) {
       !(fam === "dhcp4" && state.draft.global.allow_shared_ips)) return "this address is already reserved for another device";
   const name = lease.reserve_hostname != null ? lease.reserve_hostname : (lease.hostname || "").replace(/\.$/, "");
   sub.reservations.push({ [key]: lease.identifier, ip_address: lease.address, hostname: name });
+  delete resFilter[subnetKey(fam, sub)];          // the user is asked to review the new row, so do not hide it
   return null;
 }
 
@@ -915,7 +952,11 @@ document.getElementById("save").addEventListener("click", async () => {
     await loadNtp();
     toast(applyMessage(res));
     if (res.warnings && res.warnings.length) showErrors(res.warnings, "warn");
-  } catch (e) { showErrors(e.errors); }
+  } catch (e) {
+    showErrors(e.errors);
+    // Errors name a reservation by its position in the whole list ("reservation #12"), so show the whole list.
+    if ((e.errors || []).some((t) => t.includes("reservation #"))) for (const k of Object.keys(resFilter)) delete resFilter[k];
+  }
   await setBusy(false);
   renderStatus(); renderView();
 });

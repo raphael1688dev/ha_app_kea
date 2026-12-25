@@ -86,6 +86,9 @@ single digit per part such as `b0:a7:32:6:a5:18` is understood) or its **DUID** 
 **Reserved IP** inside the subnet, and optionally a **Hostname** (letters, digits, hyphens and underscores). An
 address can be reserved only once, unless you turn on *Allow several devices to share one IP* in the Settings
 tab; a MAC/DUID can be reserved only once per subnet. The reserved address may lie inside or outside the pools.
+With many reservations, type in the filter box above the list to show only the rows whose MAC address/DUID, IP or
+hostname contains the text (four or more digits of a MAC/DUID also match without separators, e.g. `0ca64c`). Hidden
+rows are still saved.
 
 **Advanced options** (fold-out at the bottom of each card):
 

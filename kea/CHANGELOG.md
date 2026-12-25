@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- The reservations list on the IPv4 and IPv6 tabs has a filter box: type part of a MAC address/DUID, IP or hostname to show only the matching rows (four or more digits of a MAC/DUID also match without separators). Hidden rows are still saved.
+
 ## 2.6.14
 - Web UI dependencies updated: fastapi 0.168.3 -> 0.168.4 and starlette 1.10.0 -> 1.11.2. Starlette now anchors route matching to the true end of the path, so a request path ending in an encoded newline no longer matches a route. No change in normal use.
 
