@@ -58,6 +58,7 @@
   td input { min-width: 110px; }
   td input[type="checkbox"] { min-width: 0; width: auto; margin: 0; }
   th.sel, td.sel { width: 1%; padding-right: 0; }
+  td.num { width: 1%; padding-right: 0; text-align: right; white-space: nowrap; color: var(--muted); font-size: 12px; }
   .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
   .scroll { overflow-x: auto; }
   .nowrap { white-space: nowrap; }
@@ -325,12 +326,15 @@ const subnetKey = (fam, s, idx) => fam + ":" + (s.id == null ? "new" + idx : s.i
 
 function reservationsEditor(fam, s, key) {
   const v4 = fam === "dhcp4", idKey = v4 ? "hw_address" : "duid";
+  // The number is the row's place in the whole list, also while a filter hides rows: it is the number that a
+  // validation error names ("reservation #12").
   const rows = s.reservations.map((r, i) => h("tr", {},
+    h("td", { class: "num" }, i + 1),
     h("td", {}, textInput(r, idKey, { class: "mono", placeholder: v4 ? "aa:bb:cc:dd:ee:ff" : "00:01:00:01:..." })),
     h("td", {}, textInput(r, "ip_address", { class: "mono" })),
     h("td", {}, textInput(r, "hostname")),
     h("td", {}, delButton(rerender(() => s.reservations.splice(i, 1))))));
-  const noMatch = h("tr", { hidden: true }, h("td", { colspan: 4, class: "muted" }, "No reservations match the filter"));
+  const noMatch = h("tr", { hidden: true }, h("td", { colspan: 5, class: "muted" }, "No reservations match the filter"));
   const count = h("span", { class: "muted small" });
   function applyFilter() {
     const q = (resFilter[key] || "").trim().toLowerCase();
@@ -350,7 +354,7 @@ function reservationsEditor(fam, s, key) {
     count) : null;
   applyFilter();
   return [h("h4", {}, "Reservations"), filter,
-          tableOf([v4 ? "MAC address" : "DUID", "Reserved IP", "Hostname (optional)", ""],
+          tableOf(["#", v4 ? "MAC address" : "DUID", "Reserved IP", "Hostname (optional)", ""],
                   rows.length ? rows.concat(noMatch) : rows, "No reservations yet"),
           // A new row is empty, so it would not match a filter: clear the filter to show it.
           addButton("+ Add reservation", rerender(() => {

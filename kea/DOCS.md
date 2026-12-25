@@ -67,7 +67,8 @@ address can be reserved only once, unless you turn on *Allow several devices to 
 tab; a MAC/DUID can be reserved only once per subnet. The reserved address may lie inside or outside the pools.
 With many reservations, type in the filter box above the list to show only the rows whose MAC address/DUID, IP or
 hostname contains the text. A MAC address/DUID is also found without its leading zeros (`e:a:b` finds `0e:0a:0b`) or, from
-four digits on, without separators (`0ca64c`). Hidden rows are still saved.
+four digits on, without separators (`0ca64c`). Hidden rows are still saved. The number in front of each row is the
+one an error message uses ("reservation #12"); it does not change while a filter is on.
 
 **Advanced options** (fold-out at the bottom of each card):
 
