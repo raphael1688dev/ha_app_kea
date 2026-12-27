@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.6.19
 - Web UI dependency updated: fastapi 0.168.4 -> 0.168.5 (faster route matching). No change in behaviour.
 
 ## 2.6.18
