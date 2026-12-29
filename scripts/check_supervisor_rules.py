@@ -14,18 +14,30 @@ import argparse
 import os
 import re
 import sys
+import time
+import urllib.error
 import urllib.request
 
 import yaml
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 RAW = "https://raw.githubusercontent.com/home-assistant/supervisor/{ref}/{path}"
+RETRY_PAUSES = (2, 5, 15, 30)       # seconds; GitHub's file server now and then answers 503 for a moment
 
 
 def fetch(ref, path):
     url = RAW.format(ref=ref, path=path)
-    with urllib.request.urlopen(url, timeout=30) as resp:
-        return resp.read().decode("utf-8")
+    for pause in (*RETRY_PAUSES, None):
+        try:
+            with urllib.request.urlopen(url, timeout=30) as resp:
+                return resp.read().decode("utf-8")
+        except OSError as exc:                    # HTTP errors, no connection, timeouts
+            # Asking again does not help against a 404 (the file was moved upstream): report that at once.
+            final = isinstance(exc, urllib.error.HTTPError) and exc.code < 500 and exc.code != 429
+            if final or pause is None:
+                raise
+            print(f"{path}: {exc}; trying again in {pause} s", flush=True)
+            time.sleep(pause)
 
 
 def class_block(source, header):
