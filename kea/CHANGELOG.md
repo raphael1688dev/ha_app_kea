@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Home Assistant's **Watchdog** (a switch on the app's page, off by default) now also notices when Kea itself has stopped: it checks every two minutes and restarts the app after two failed checks in a row. Until now it only noticed when the whole app had stopped. Turning it on is recommended.
 - Error messages about a MAC address/DUID or an IP that is reserved twice now name both rows of the reservations list ("reservation #45: ... is duplicated, reservation #12 already has it"). The message about a duplicated IP had no row number at all.
 - Several empty reservation rows are no longer also reported as a duplicated IP.
 

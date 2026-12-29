@@ -28,6 +28,7 @@ VALID_ARCH = {"aarch64", "amd64"}
 VALID_STARTUP = {"initialize", "system", "services", "application", "once"}
 VALID_BOOT = {"auto", "manual", "manual_only"}
 VALID_STAGE = {"stable", "experimental", "deprecated"}
+WATCHDOG = re.compile(r"^(?:https?|\[PROTO:\w+\]|tcp):\/\/\[HOST\]:(\[PORT:\d+\]|\d+).*$")
 SCHEMA_TYPE = re.compile(r"^(str|bool|int|float|email|url|password|port|match\(.+\)|list\(.+\)|device(\(.+\))?)\??$")
 
 
@@ -70,6 +71,12 @@ def test_ingress_settings(config):
     if config.get("ingress"):
         assert 1 <= int(config.get("ingress_port", 8099)) <= 65535
         assert config.get("panel_title")
+
+
+def test_watchdog_asks_the_web_ui_port(config):
+    match = WATCHDOG.match(config["watchdog"])
+    assert match, "the Supervisor would reject the app"
+    assert match.group(1) == f"[PORT:{config['ingress_port']}]"
 
 
 def test_options_match_schema(config):

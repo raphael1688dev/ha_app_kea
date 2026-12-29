@@ -79,6 +79,11 @@ checked in GitHub CI (`gh run watch`, `gh run view --log-failed`).
 - uvicorn must run with `proxy_headers=False` (`server.make_config`): by default it takes the client address from
   `X-Forwarded-For` for connections from 127.0.0.1, which would let any process on this host-network machine pass as the Supervisor.
 - The Web UI accepts only requests from the Supervisor (`172.30.32.2`); tests override it with `KEA_UI_ALLOWED`.
+- Home Assistant's watchdog (a user switch on the app's page, off by default) sees only a stopped container or a failing `watchdog`
+  URL from `config.yaml`, and the container keeps running when only Kea dies. So that URL is `/api/health` (`manager.not_running`):
+  503 when a daemon that should run does not. Two failures in a row, 2 minutes apart, restart the whole app, without a limit: an answer
+  slower than 10 s, a wrong port or path, or a 403 there would restart a healthy DHCP server every 4 minutes. The app deliberately does
+  not restart Kea itself.
 - The sidebar entry is off by default (`ingress_panel` is a user option), so the guide says "Open Web UI".
 - Kea cannot resolve host names when it answers a client (DHCPv4 option 42 is addresses only), unlike ISC dhcpd, which
   resolved per request with a one-hour cache. So NTP names stay in `settings.json`, `manager` resolves and SNTP-probes
@@ -112,7 +117,7 @@ checked in GitHub CI (`gh run watch`, `gh run view --log-failed`).
 The owner runs the app as the DHCP server of their own Home Assistant (since 2026-11-06, about 160 reserved devices):
 the Supervisor loads it, Ingress works, real clients are served and the agent API answers on their network. That is one
 installation and nothing was checked systematically, so backups/restore, the agent API's write paths (proposals, apply,
-rollback) and anything not used there are only covered by unit tests and CI.
+rollback), a restart by Home Assistant's watchdog and anything not used there are only covered by unit tests and CI.
 Deleting a lease through the control channel (`lease4-del`) is proven with the real Kea 3.0.3 in CI; only the fallback of
 appending a `valid_lifetime=0` row to the lease file is unproven (Kea accepts the row, but nothing shows that it then treats
 the lease as deleted). IPv6 lease deletion (`lease6-del`, IA_NA then IA_PD) has only been tested against a fake socket.

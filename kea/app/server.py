@@ -81,6 +81,13 @@ def create_app(manager, allowed_ips, agent=None):
     def status():
         return manager.status()
 
+    # For Home Assistant's watchdog (`watchdog` in config.yaml), which only looks at the status code: below 300 is fine,
+    # and two failures in a row restart the whole app. Without it Home Assistant only sees that the container runs.
+    @app.get("/api/health")
+    def health():
+        missing = manager.not_running()
+        return JSONResponse({"ok": not missing, "not_running": missing}, status_code=503 if missing else 200)
+
     @app.get("/api/leases")
     def leases():
         return manager.get_leases()

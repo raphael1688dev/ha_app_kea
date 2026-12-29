@@ -44,6 +44,13 @@
   is not exposed to the network (a unix socket); the HTTP control channel is deliberately not used.
 - Security: only connections from the Supervisor (`172.30.32.2`) are accepted, everything else gets 403; write
   endpoints require `Content-Type: application/json`.
+- A Kea that dies is brought back by **Home Assistant's watchdog**, not by the app (the owner's choice: less code, and it also
+  helps when the Web UI process itself hangs). The Supervisor reacts only to a stopped container or to the `watchdog` URL in
+  `config.yaml`, and the container keeps running when only Kea dies, so that URL points at `/api/health`: 200 while every daemon
+  that should run is running, otherwise 503. An installation waiting for its first Save & apply counts as healthy; a Kea that
+  refused the saved configuration at start does not, because the reason can be a passing one (a busy machine, an interface that
+  comes up late). The Supervisor asks every 2 minutes, gives up after 10 s and restarts the app after two failures in a row, with
+  no limit on the number of restarts, and only when the user turned on *Watchdog* (off by default; an app cannot turn it on).
 - Kea 3.0 configuration uses `output-options` (`output_options` is deprecated).
 - With `host_network: true` the Ingress source IP is assumed to be `172.30.32.2`; **not yet verified in a real Home
   Assistant** (see section 6).
@@ -84,6 +91,9 @@
 - **Real Home Assistant**: the owner runs the app as their DHCP server (2.4.0, since 2026-11-06), which shows that the Supervisor
   loads it, the Ingress panel works with the assumed source address and real clients are served. Nothing was checked
   systematically there (backups and restore, the agent API, the paths added after 2.4.0).
+- **Home Assistant's watchdog**: what it does was read from the source of Supervisor 2026.12.4. The smoke test shows that
+  `/api/health` fails when the real Kea is killed and passes again once it runs; that Home Assistant then restarts the app has
+  not been seen in a real installation.
 - (Resolved) The sample subnet `192.168.1.0/24` used to be served from the first start when the machine had an `eth0`, which
   on a network that really is 192.168.1.0/24 meant a second DHCP server before anything was configured. Now an installation
   without usable saved settings starts no daemon until the first Save & apply (`manager.awaiting_setup`).

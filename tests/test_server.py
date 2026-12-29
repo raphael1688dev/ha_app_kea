@@ -1,6 +1,8 @@
 import json
+import os
 
 import pytest
+import yaml
 from fastapi.testclient import TestClient
 
 import settings as cfg
@@ -9,6 +11,7 @@ from server import create_app
 
 class FakeManager:
     enabled = ["dhcp4"]
+    missing = []
 
     def __init__(self, tmp_path):
         self.tmp_path = tmp_path
@@ -45,6 +48,7 @@ class FakeManager:
         return {"dhcp4": read_leases(self.lease_path("dhcp4")),
                 "dhcp6": read_leases(self.lease_path("dhcp6")) if "dhcp6" in self.enabled else []}
     def status(self): return {"daemons": {}, "last_error": None}
+    def not_running(self): return self.missing
 
     def revision(self): return "rev-1"
 
@@ -97,7 +101,7 @@ def test_forbidden_for_other_hosts(manager):
         for method, path in (("get", "/"), ("get", "/api/state"), ("put", "/api/settings"),
                              ("post", "/api/restart"), ("get", "/api/logs"), ("get", "/api/backup"),
                              ("delete", "/api/leases/dhcp4/192.168.1.5"), ("post", "/api/import"),
-                             ("get", "/api/interfaces")):
+                             ("get", "/api/interfaces"), ("get", "/api/health")):
             r = getattr(c, method)(path)
             assert r.status_code == 403, path
     assert manager.deleted == []
@@ -119,6 +123,17 @@ def test_state_status_leases(client):
     assert "daemons" in client.get("/api/status").json()
     assert client.get("/api/leases").json() == {"dhcp4": [], "dhcp6": []}
     assert client.get("/api/state").headers["cache-control"] == "no-store"
+
+
+def test_health_check_named_in_config_yaml(client, manager):
+    """Home Assistant's watchdog requests exactly this URL; anything but a status below 300 restarts the app."""
+    with open(os.path.join(os.path.dirname(__file__), "..", "kea", "config.yaml"), encoding="utf-8") as fh:
+        path = "/" + yaml.safe_load(fh)["watchdog"].split("/", 3)[3]
+    r = client.get(path)
+    assert r.status_code == 200 and r.json() == {"ok": True, "not_running": []}
+    manager.missing = ["kea-dhcp4"]
+    r = client.get(path)
+    assert r.status_code == 503 and r.json() == {"ok": False, "not_running": ["kea-dhcp4"]}
 
 
 def test_unknown_route_404(client):

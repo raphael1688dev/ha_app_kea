@@ -17,6 +17,9 @@ boot: auto
 host_network: true
 ingress: true
 ingress_port: 8099
+# When the user turns on the app's Watchdog switch, Home Assistant asks this every two minutes and restarts the app after
+# two failures in a row. Without it a Kea that died goes unnoticed, because the app's container keeps running.
+watchdog: "http://[HOST]:[PORT:8099]/api/health"
 panel_icon: "mdi:server-network"
 panel_title: "Kea DHCP"
 privileged:

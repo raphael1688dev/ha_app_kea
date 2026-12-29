@@ -2,8 +2,8 @@
 """Check kea/config.yaml against the *live* Home Assistant Supervisor source.
 
 Catches the class of bug where the Supervisor would reject or warn about the
-app (invalid `privileged` capability, deprecated `map` type, deprecated `arch`),
-and notices when those rules change upstream.
+app (invalid `privileged` capability, deprecated `map` type, deprecated `arch`,
+a `watchdog` URL it does not accept), and notices when those rules change upstream.
 
 Exit codes: 0 = fine (or the Supervisor source could not be fetched: warning only),
             1 = violation found.
@@ -72,6 +72,7 @@ def main():
         docker_const = fetch(args.ref, "supervisor/docker/const.py")
         apps_const = fetch(args.ref, "supervisor/apps/const.py")
         root_const = fetch(args.ref, "supervisor/const.py")
+        apps_validate = fetch(args.ref, "supervisor/apps/validate.py")
     except Exception as exc:                      # network, 404, ...
         print(f"WARNING: could not download the Supervisor source ({exc}); rules not checked")
         return 1 if args.strict else 0
@@ -81,8 +82,9 @@ def main():
     map_types = set(enum_members(map_block))
     deprecated_maps = set(legacy_members(map_block)) | {"config"}   # `config` is warned about in validate.py
     arch_ok, arch_deprecated = arch_lists(root_const)
+    watchdog_rule = re.search(r'ATTR_WATCHDOG\):\s*vol\.Match\(\s*r"([^"]+)"', apps_validate)
 
-    if not capabilities or not map_types or not arch_ok:
+    if not capabilities or not map_types or not arch_ok or not watchdog_rule:
         print("WARNING: could not parse the Supervisor source (layout changed?); rules not checked")
         return 1 if args.strict else 0
 
@@ -104,6 +106,8 @@ def main():
             problems.append(f"arch: {arch} is deprecated")
         elif arch not in arch_ok:
             problems.append(f"arch: {arch} is not supported")
+    if "watchdog" in config and not re.match(watchdog_rule.group(1), config["watchdog"]):
+        problems.append(f"watchdog: {config['watchdog']} is not accepted (the Supervisor would reject the app)")
 
     print(f"Supervisor ({args.ref}): {len(capabilities)} capabilities, "
           f"{len(map_types)} map types ({len(deprecated_maps)} deprecated), arch {sorted(arch_ok)}")

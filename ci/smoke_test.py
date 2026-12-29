@@ -2,7 +2,7 @@
 """End-to-end smoke test of the running app (stdlib only).
 
 Runs *inside* the container started from the built image, against the real Kea:
-startup, hot reload (SIGHUP), lease deletion and restart. Environment:
+startup, hot reload (SIGHUP), lease deletion, restart and the health check after Kea died. Environment:
   SMOKE_BASE      Web UI base URL            (default http://127.0.0.1:8099)
   SMOKE_DATA_DIR  where Kea keeps its leases (default /config/kea)
 Exit code 0 = all good; otherwise the last status/logs are printed and 1 is returned.
@@ -11,6 +11,7 @@ import copy
 import csv
 import json
 import os
+import signal
 import socket
 import sys
 import time
@@ -71,6 +72,11 @@ def status():
 
 def daemon(name="dhcp4"):
     return status()["daemons"][name]
+
+
+def health():
+    """The status code Home Assistant's watchdog gets (`watchdog` in config.yaml): below 300 means fine."""
+    return call("GET", "/api/health")[0]
 
 
 def log_entries():
@@ -149,6 +155,24 @@ def control_lease_deletion():
         raise Failure(f"deleting a lease that does not exist should be refused, got HTTP {code}: {body}")
     check_log_clean(mark, "the lease deletion")
     print(f"    deleted without a restart (pid {pid}); deleting it again is refused: {(body or {}).get('errors')}")
+
+
+def kea_dies():
+    """Kill Kea behind the app's back: /api/health has to fail, and Kea has to come back in spite of what it left behind
+    (pid file, control socket)."""
+    pid, mark = daemon()["pid"], last_seq()
+    os.kill(pid, signal.SIGKILL)
+    wait_for(lambda: health() == 503, "/api/health to fail after kea-dhcp4 was killed", timeout=10, interval=0.2)
+    wait_for(lambda: "exited unexpectedly" in (status()["last_error"] or ""), "the app to report it", timeout=10)
+    code, body = call("POST", "/api/restart")
+    if code != 200 or not body.get("ok"):
+        raise Failure(f"restarting Kea after it was killed failed (HTTP {code}): {body}")
+    time.sleep(3)
+    d = daemon()
+    if health() != 200 or not d["running"] or d["pid"] == pid:
+        raise Failure(f"Kea does not run again after it was killed (health {health()}): {d}")
+    check_log_clean(mark, "the restart of a killed Kea")
+    print(f"    the health check failed while pid {pid} was dead and passes again with pid {d['pid']}")
 
 
 def agent_call(method, path, token=None, data=None, headers=None, port=8100):
@@ -243,6 +267,9 @@ def run():
     code, body = call("POST", "/api/restart")
     if code == 200:
         raise Failure("Restart Kea started Kea although nothing has been saved yet")
+    if health() != 200:
+        raise Failure("the health check fails before the first save, so Home Assistant's watchdog would restart the app "
+                      "again and again")
     print(f"    waiting for setup, Kea not started; Restart is refused: {(body or {}).get('errors', ['?'])[0][:80]}")
 
     step("the first Save & apply starts Kea DHCPv4")
@@ -270,6 +297,8 @@ def run():
     if not daemon()["running"]:
         raise Failure("kea-dhcp4 exited shortly after start")
     check_log_clean(0, "startup")
+    if health() != 200:
+        raise Failure("the health check fails although Kea is running")
 
     step("hot reload: apply a feature-rich configuration (same process, no restart)")
     settings = call("GET", "/api/state")[1]["settings"]
@@ -374,6 +403,9 @@ def run():
     if code != 200 or not body.get("ok"):
         raise Failure(f"restart failed (HTTP {code}): {body}")
     wait_for(lambda: daemon()["running"] and daemon()["pid"] != pid, "kea-dhcp4 restarted")
+
+    step("Kea dies on its own: the health check for Home Assistant's watchdog fails until it runs again")
+    kea_dies()
 
     step("agent API: token, dry run, proposal approved by a person, rollback")
     agent_api_flow()

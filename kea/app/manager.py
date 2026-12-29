@@ -969,6 +969,17 @@ class KeaManager:
                 "storage_persistent": self.storage_persistent(),
             }
 
+    def not_running(self):
+        """The daemons that should be running but are not: what Home Assistant's watchdog wants to know.
+
+        That includes a Kea that was never started because it refused the saved configuration: the reason can be a
+        passing one (a busy machine, a network interface that comes up late). An installation that waits for its first
+        Save & apply has nothing to run, so nothing is missing.
+        """
+        with self.lock:
+            wanted = [] if self.awaiting_setup else self.enabled
+            return [DAEMONS[name]["binary"] for name in wanted if not self._running(name)]
+
     def shutdown(self):
         self._stopping = True
         with self.lock:

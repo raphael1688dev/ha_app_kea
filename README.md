@@ -56,6 +56,8 @@ which address. Use it instead of your router's built-in DHCP server.
    **nothing is changed**. The first successful save starts Kea; from then on it starts together with the app.
 5. **Turn off DHCP on your router.**
 6. Renew the address on a device (reconnect it, or reboot it). It shows up in the **Leases** tab.
+7. **Recommended: turn on *Watchdog*** on the app's page; it is off by default. Home Assistant then checks every two
+   minutes that Kea is running, and restarts the app when the check fails twice in a row.
 
 ## Settings reference
 
@@ -193,7 +195,8 @@ and some systems, Android in particular, generally rely on automatic (SLAAC) add
 | What you see | What to check |
 |---|---|
 | **Request failed** with a list of problems | Fix the listed problems. When you were saving, nothing was changed (a configuration Kea cannot run is restored automatically). |
-| Red **Kea problem** banner | Kea exited, or the saved configuration failed its test when Kea was started or restarted. Open the **Logs** tab, fix the setting, then **Save & apply** or **Restart Kea**. |
+| Red **Kea problem** banner | Kea exited, or the saved configuration failed its test when Kea was started or restarted. Open the **Logs** tab, fix the setting, then **Save & apply** or **Restart Kea**. With *Watchdog* turned on (step 7 of the quick start) Home Assistant restarts the app by itself after two to four minutes. |
+| The app restarts every few minutes | Home Assistant's *Watchdog* does that for as long as Kea cannot run. The reason is in the red banner, and on the app's *Log* tab in Home Assistant, which also shows what was logged before the restart. Fix the setting, then **Save & apply**. |
 | Yellow banner starting **Persistent storage is not mounted** | Update Home Assistant (and its Supervisor) to 2026.7.0 or newer, then restart the app. Until then your settings are lost on every restart. |
 | `forbidden (...)` instead of the page | The page is only served to Home Assistant's Ingress. Open it with *Open Web UI* or from the sidebar, not by its address. If it happens there too, report the address shown in the message. |
 | Devices get no address | Is another DHCP server (your router) still answering? Is `interface` the one on your network? Does the subnet match your network? The Logs tab shows what Kea writes, including a few lines for every request it answers (`DHCP4_PACKET_RECEIVED`, `DHCP4_LEASE_ALLOC`, `DHCP4_PACKET_SEND`): if a device asks and nothing appears there, its request does not reach Kea. |

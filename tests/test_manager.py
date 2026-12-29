@@ -196,6 +196,55 @@ def test_watch_reports_crashed_daemon(mgr):
     assert mgr.status()["daemons"]["dhcp4"]["running"] is False
 
 
+def test_not_running_names_a_daemon_that_died_until_it_runs_again(mgr):
+    mgr.startup()
+    assert mgr.not_running() == []                                # DHCPv6 is off, so it is not missing
+    mgr.procs["dhcp4"].kill()
+    mgr.procs["dhcp4"].wait()
+    assert mgr.not_running() == ["kea-dhcp4"]
+    assert mgr.restart()["ok"] and mgr.not_running() == []
+
+
+def test_not_running_covers_dhcp6_when_it_is_on(tmp_path, fake_kea):
+    seed_settings(tmp_path / "d", enable_dhcp6=True)
+    m = KeaManager({}, str(tmp_path / "e"), str(tmp_path / "d"))
+    try:
+        m.startup()
+        assert m.not_running() == []
+        m.procs["dhcp6"].kill()
+        m.procs["dhcp6"].wait()
+        assert m.not_running() == ["kea-dhcp6"]
+    finally:
+        m.shutdown()
+
+
+def test_nothing_is_missing_before_the_first_save(tmp_path, fake_kea):
+    """Home Assistant's watchdog must not restart a new installation again and again while it waits for its set-up."""
+    m = KeaManager({}, str(tmp_path / "e"), str(tmp_path / "d"))
+    try:
+        m.startup()
+        assert m.awaiting_setup and not m.status()["daemons"]["dhcp4"]["running"]
+        assert m.not_running() == []
+    finally:
+        m.shutdown()
+
+
+def test_a_configuration_refused_at_start_counts_as_not_running(mgr):
+    saved = json.load(open(mgr.settings_path))
+    saved["dhcp4"]["subnets"][0]["custom_options"] = [{"name": "x", "data": "FAIL_ME"}]
+    json.dump(saved, open(mgr.settings_path, "w"))
+    mgr.startup()
+    assert mgr.last_error and mgr.not_running() == ["kea-dhcp4"]
+
+
+def test_a_refused_change_leaves_nothing_missing(mgr, good):
+    """The previous configuration keeps running, so there is no reason to restart the app."""
+    mgr.startup()
+    good["dhcp4"]["subnets"][0]["custom_options"] = [{"name": "x", "data": "FAIL_ME"}]
+    assert mgr.apply(good)["ok"] is False
+    assert mgr.not_running() == []
+
+
 def test_missing_binary_is_tolerated(tmp_path, monkeypatch):
     monkeypatch.setenv("PATH", "/nonexistent")
     m = KeaManager({}, str(tmp_path / "e"), str(tmp_path / "d"))
