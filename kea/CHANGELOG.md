@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- Error messages about a MAC address/DUID or an IP that is reserved twice now name both rows of the reservations list ("reservation #45: ... is duplicated, reservation #12 already has it"). The message about a duplicated IP had no row number at all.
+- Several empty reservation rows are no longer also reported as a duplicated IP.
+
 ## 2.6.19
 - Web UI dependency updated: fastapi 0.168.4 -> 0.168.5 (faster route matching). No change in behaviour.
 

@@ -86,6 +86,8 @@ def shown():
                  "const q = leaseView.filter.trim().toLowerCase();",
                  "filterMatches(q, l.identifier, l.address, l.hostname)"):
         assert call in page, call
+    # Row numbers count from 1 over the whole list, like the ones in the error messages (test_settings.py).
+    assert 's.reservations.map((r, i) => h("tr", {},\n    h("td", { class: "num" }, i + 1),' in page
     result = subprocess.run([NODE, "-e", section.group(1) + RUNNER], input=json.dumps([c[:4] for c in CASES]),
                             capture_output=True, text=True, timeout=60)
     assert result.returncode == 0, result.stderr

@@ -413,6 +413,9 @@ def _validate_subnets(section, version, errors, allow_shared=False):
 
     cleaned = []
     used_ids = set()
+    # Reserved IPs must be unique across the section, unless sharing is switched on (IPv4 only): a device with a
+    # wired and a wireless interface has two MAC addresses and one IP. A MAC may still be listed only once per subnet.
+    reserved_ips = None if allow_shared and version == 4 else {}
     for idx, raw in enumerate(raw_subnets, start=1):
         where = f"{label} subnet #{idx}"
         if not isinstance(raw, dict):
@@ -503,7 +506,7 @@ def _validate_subnets(section, version, errors, allow_shared=False):
             item["id"] = None
 
         item["reservations"] = _validate_reservations(
-            raw.get("reservations", []), version, network, where, errors)
+            raw.get("reservations", []), version, network, where, errors, reserved_ips)
         cleaned.append(item)
 
     next_id = max(used_ids, default=0) + 1
@@ -523,23 +526,13 @@ def _validate_subnets(section, version, errors, allow_shared=False):
         for b in nets[i + 1:]:
             if a.overlaps(b):
                 errors.append(f"{label}: subnets {a} and {b} overlap")
-
-    # Reserved IPs must be unique across the section, unless sharing is switched on (IPv4 only): a device with a
-    # wired and a wireless interface has two MAC addresses and one IP. A MAC may still be listed only once per subnet.
-    if not (allow_shared and version == 4):
-        seen = set()
-        for item in cleaned:
-            for res in item["reservations"]:
-                ip = res["ip_address"]
-                if ip in seen:
-                    errors.append(f"{label}: reservation IP {ip} is duplicated" +
-                                  (" (turn on \"Allow several devices to share one IP\" in Settings if one device has "
-                                   "two network interfaces)" if version == 4 else ""))
-                seen.add(ip)
     return cleaned
 
 
-def _validate_reservations(raw_list, version, network, where, errors):
+def _validate_reservations(raw_list, version, network, where, errors, reserved_ips):
+    """*reserved_ips* maps every address reserved so far in the section to its place (and is filled here); None when
+    several devices may share an address. Errors start with the place of the row, which is the number the Web UI shows
+    in front of it."""
     if not isinstance(raw_list, list):
         errors.append(f"{where}: reservations must be a list")
         return []
@@ -548,7 +541,7 @@ def _validate_reservations(raw_list, version, network, where, errors):
     normalize = normalize_mac if version == 4 else normalize_duid
     addr_cls = ipaddress.IPv4Address if version == 4 else ipaddress.IPv6Address
 
-    out, seen_ids = [], set()
+    out, seen_ids = [], {}
     for ridx, raw in enumerate(raw_list, start=1):
         rwhere = f"{where} reservation #{ridx}"
         if not isinstance(raw, dict):
@@ -558,9 +551,9 @@ def _validate_reservations(raw_list, version, network, where, errors):
         if ident is None:
             errors.append(f"{rwhere}: {ident_label} is invalid")
             ident = str(raw.get(ident_key, ""))
-        elif ident in seen_ids:
-            errors.append(f"{rwhere}: {ident_label} {ident} is duplicated within the subnet")
-        seen_ids.add(ident)
+        elif seen_ids.setdefault(ident, ridx) != ridx:
+            errors.append(f"{rwhere}: {ident_label} {ident} is duplicated within the subnet, "
+                          f"reservation #{seen_ids[ident]} already has it")
 
         ip_text = str(raw.get("ip_address", "")).strip()
         try:
@@ -568,6 +561,14 @@ def _validate_reservations(raw_list, version, network, where, errors):
             if network and ip not in network:
                 errors.append(f"{rwhere}: IP is outside the subnet")
             ip_text = str(ip)
+            if reserved_ips is not None:
+                first_where, first_idx = reserved_ips.setdefault(ip_text, (where, ridx))
+                if (first_where, first_idx) != (where, ridx):
+                    place = "" if first_where == where else f"{first_where} "
+                    errors.append(f"{rwhere}: IP {ip_text} is duplicated, "
+                                  f"{place}reservation #{first_idx} already has it" +
+                                  (" (turn on \"Allow several devices to share one IP\" in Settings if one device has "
+                                   "two network interfaces)" if version == 4 else ""))
         except ValueError:
             errors.append(f"{rwhere}: IP is invalid")
 

@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 import settings as cfg
 
 
@@ -345,6 +347,40 @@ def test_shared_ips_still_need_different_macs_and_do_not_apply_to_ipv6():
         {"duid": "00:01:00:01:aa", "ip_address": "fd00::1500", "hostname": ""},
         {"duid": "00:01:00:01:bb", "ip_address": "fd00::1500", "hostname": ""}]
     assert any("duplicated" in e for e in cfg.validate(data)[1])                          # IPv6 stays unique
+
+
+# The reservations list numbers its rows, and the guide says that an error message uses that number.
+@pytest.mark.parametrize("bad, says", [
+    ({"hw_address": "zz"}, "MAC address is invalid"),
+    ({"hw_address": "aa:bb:cc:dd:ee:01"}, "duplicated within the subnet, reservation #1 already has it"),
+    ({"ip_address": "192.168.1.300"}, "IP is invalid"),
+    ({"ip_address": "10.0.0.1"}, "IP is outside the subnet"),
+    ({"ip_address": "192.168.1.52"}, "IP 192.168.1.52 is duplicated, reservation #2 already has it"),
+    ({"hostname": "bad host!"}, "hostname is invalid"),
+    (None, "invalid format"),
+])
+def test_every_reservation_error_names_its_row(bad, says):
+    rows = [reservation(f"aa:bb:cc:dd:ee:0{n}", f"192.168.1.5{n}", f"host{n}") for n in (1, 2, 3, 4)]
+    rows[2] = None if bad is None else dict(rows[2], **bad)
+    errors = errs(lambda s: s.update(reservations=rows))
+    assert len(errors) == 1 and errors[0].startswith("IPv4 subnet #1 reservation #3: ") and says in errors[0], errors
+
+
+def test_a_duplicated_ip_names_both_rows_also_across_subnets():
+    data = cfg.default_settings()
+    second = dict(data["dhcp4"]["subnets"][0], id=2, subnet="192.168.0.0/16", pools=[], router="")
+    data["dhcp4"]["subnets"][0]["reservations"] = [
+        "not a reservation",                                   # refused, but still counted: the numbers must not shift
+        reservation("aa:bb:cc:dd:ee:01", "192.168.1.50")]
+    second["reservations"] = [reservation("aa:bb:cc:dd:ee:02", "192.168.1.50")]
+    data["dhcp4"]["subnets"].append(second)
+    assert any(e.startswith("IPv4 subnet #2 reservation #1: IP 192.168.1.50 is duplicated, "
+                            "IPv4 subnet #1 reservation #2 already has it") for e in cfg.validate(data)[1])
+
+
+def test_empty_rows_are_not_reported_as_duplicates():
+    errors = errs(lambda s: s.update(reservations=[reservation("", ""), reservation("", "")]))
+    assert len(errors) == 4 and not any("duplicated" in e for e in errors), errors
 
 
 def test_shared_ips_render_the_kea_switch_only_when_enabled():
