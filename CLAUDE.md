@@ -17,7 +17,7 @@ and CI runs afterwards.
 | `kea/` | The app itself: `config.yaml`, `Dockerfile`, `run.sh`, `requirements.txt` (runtime pins), `CHANGELOG.md`, `DOCS.md`, `translations/` |
 | `kea/app/` | Backend (`settings.py` validate + render Kea configs, `manager.py` daemons/reload/logs/NTP refresh, `leases.py`, `server.py` Ingress Web UI, `kea_control.py` Kea control socket client, `ntpcheck.py` SNTP probe + name refresh, `migrate.py` old DHCP server app import, `agent_api.py` + `apiauth.py` + `history.py` + `ops.py` + `proposals.py` the API for scripts and agents) and `static/index.html` (the whole frontend) |
 | `tests/` | pytest. Fake Kea scripts for most tests; `test_real_kea.py` needs the real Kea |
-| `ci/`, `scripts/` | CI smoke test and approved Kea series; release tool, Supervisor-rule checker |
+| `ci/`, `scripts/` | CI smoke test, DHCP client test (simulated devices), approved Kea series; release tool, Supervisor-rule checker |
 | `.github/workflows/` | `ci.yml` (tests, image, real Kea, smoke test), `release.yml` (tag -> GitHub Release) |
 | `docs/` | `development.md` (CI, Renovate, releasing), `webui-design-notes.md` (decisions and open risks), `agent-api.md` (the API for scripts and agents) |
 
@@ -93,6 +93,9 @@ checked in GitHub CI (`gh run watch`, `gh run view --log-failed`).
 - Kea needs `ip-reservations-unique: false` for several reservations on one IP, `authoritative` is off by default
   (dhcpd's was on), and DHCPv6 NTP is option 56 with suboptions in the `v6-ntp-server-suboptions` space. These are
   covered by `tests/test_real_kea.py` and the smoke test, which only CI can run.
+- Kea 3.2 (Home Assistant base 3.25) drops every DHCP packet with a VLAN tag, also VLAN 0 (priority only), without a log line; 3.0 answers
+  them (seen in CI on 2026-12-31 with 3.0.3 and 3.2.1). `ci/dhcp_client_test.py` contains such a device, so CI fails when the base image
+  moves. 3.2 also refuses `config-reload` during the lease file cleanup (`<lease file>.pid` exists): wait for it before reloading.
 - The app talks to Kea through the daemons' **unix control sockets** (`kea_control.py`, `manager.control_api`): Kea 3.0 only accepts a
   control socket in `KEA_CONTROL_SOCKET_DIR` (mode 0750, we use `/run/kea`) and hook libraries only from its hooks directory, so the
   config names them by file name only (`kea4-ctrl.sock`, `libdhcp_lease_cmds.so`). It is on only when that hook file exists, so

@@ -425,17 +425,16 @@ def run():
         for e in [e for e in log_entries() if e["source"] == "dhcp6"][-5:]:
             print("      " + e["line"][:160])
 
-    print("\nSMOKE TEST PASSED")
 
-
-def main():
+def main(test=run, name="SMOKE TEST"):
     try:
-        run()
+        test()
+        print(f"\n{name} PASSED")
         return 0
     except Failure as exc:
-        print(f"\nSMOKE TEST FAILED: {exc}", file=sys.stderr)
+        print(f"\n{name} FAILED: {exc}", file=sys.stderr)
     except Exception as exc:                      # unexpected: still show the diagnostics
-        print(f"\nSMOKE TEST ERROR: {type(exc).__name__}: {exc}", file=sys.stderr)
+        print(f"\n{name} ERROR: {type(exc).__name__}: {exc}", file=sys.stderr)
     try:
         print("--- status ---\n" + json.dumps(status(), indent=2), file=sys.stderr)
         print("--- last 60 log lines ---", file=sys.stderr)

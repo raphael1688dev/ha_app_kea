@@ -126,8 +126,12 @@ jobs:
             -v "$PWD/ci/options.json:/data/options.json:ro" \
             -v "$RUNNER_TEMP/config:/config" \
             -v "$PWD/ci/smoke_test.py:/smoke_test.py:ro" \
+            -v "$PWD/ci/dhcp_client_test.py:/dhcp_client_test.py:ro" \
             kea-app-ci
           docker exec kea-smoke /opt/venv/bin/python /smoke_test.py
+
+      - name: DHCP client test (devices ask for, renew and are refused addresses)
+        run: docker exec kea-smoke /opt/venv/bin/python /dhcp_client_test.py
 
       - name: Container log
         if: always()
