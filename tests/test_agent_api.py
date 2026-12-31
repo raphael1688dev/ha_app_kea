@@ -70,6 +70,17 @@ def test_a_token_only_does_what_its_scopes_allow(api):
         assert r.status_code == 403 and error_code(r) == "forbidden" and scope in r.json()["error"]["message"], path
 
 
+def test_head_is_answered_like_get_and_needs_the_token_too(api):
+    """FastAPI answers HEAD on every GET address since 0.170.0; before that HEAD never reached a route."""
+    read = api.token()
+    for path in ("/v1/health", "/v1/settings", "/v1/leases", "/v1/audit"):
+        r = api.head(path)
+        assert r.status_code == 401 and r.content == b"", path
+        r = api.head(path, headers=read)
+        assert r.status_code == 200 and r.content == b"" and int(r.headers["content-length"]) > 0, path
+    assert api.head("/v1/restart", headers=read).status_code == 405                       # there is no GET /v1/restart
+
+
 def test_clients_outside_the_allowed_networks_are_turned_away_before_the_token_is_read(mgr):
     outsider = TestClient(create_agent_app(mgr), client=("203.0.113.9", 5000))
     headers = Api(mgr).token("apply")

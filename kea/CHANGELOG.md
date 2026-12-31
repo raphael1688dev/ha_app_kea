@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Web UI dependencies updated: fastapi 0.168.5 -> 0.170.8, anyio 4.16.0 -> 4.17.0 and annotated-types 0.8.0 -> 0.9.0. anyio 4.17.0 fixes a security problem (GHSA-g36m-r6gw-cj73) in functions the app does not use. The agent API now also answers `HEAD` requests on its read-only addresses, with the same token check as `GET`.
+
 ## 2.6.20
 - Home Assistant's **Watchdog** (a switch on the app's page, off by default) now also notices when Kea itself has stopped: it checks every two minutes and restarts the app after two failed checks in a row. Until now it only noticed when the whole app had stopped. Turning it on is recommended.
 - Error messages about a MAC address/DUID or an IP that is reserved twice now name both rows of the reservations list ("reservation #45: ... is duplicated, reservation #12 already has it"). The message about a duplicated IP had no row number at all.
