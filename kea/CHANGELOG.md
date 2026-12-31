@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.6.21
 - Web UI dependencies updated: fastapi 0.168.5 -> 0.170.8, anyio 4.16.0 -> 4.17.0 and annotated-types 0.8.0 -> 0.9.0. anyio 4.17.0 fixes a security problem (GHSA-g36m-r6gw-cj73) in functions the app does not use. The agent API now also answers `HEAD` requests on its read-only addresses, with the same token check as `GET`.
 
 ## 2.6.20
